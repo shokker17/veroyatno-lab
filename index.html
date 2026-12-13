@@ -6,10 +6,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Вероятно — тренажёр по теории вероятностей</title>
 <meta property="og:title" content="Вероятно — тренажёр по теории вероятностей">
-<meta property="og:description" content="Отличишь сигнал из космоса от помех? Реши шесть задач экспедиции и узнай, когда тебя подводит интуиция.">
+<meta property="og:description" content="Новые условия при каждом запуске серии. Тренируй интуицию и сравнивай уверенность с точностью.">
 <meta property="og:type" content="website">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Проверь интуицию на 24 задачах о научной экспедиции. Сравни уверенность с результатом и проведи три эксперимента с вероятностями.">
+<meta name="description" content="Генератор задач по теории вероятностей. Шесть тем, три уровня сложности, пошаговые решения и личный журнал.">
 <meta name="theme-color" content="#f5f6fa">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NCA0NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iLjEiIHkxPSIwIiB4Mj0iLjkiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjOTU2ZmZmIi8+PHN0b3Agb2Zmc2V0PSIuODUiIHN0b3AtY29sb3I9IiM1MzQ1ZTUiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cGF0aCBmaWxsPSJ1cmwoI2EpIiBkPSJNMTggMmMxLjggMCAyIDEuOSAyLjUgNC40IDEuOCA5LjQgNS44IDEzLjIgMTUuMyAxNSAzLjYuOCAzLjYgMyAwIDMuNy0xMC40IDItMTMuNSA1LjktMTUuNiAxNS0uNiAzLjEtMy41IDMuMS00LjIgMEMxNC4yIDMwLjYgMTAuOCAyNy40IDIgMjUuMmMtMi42LS42LTIuNi0zLjEgMC0zLjhDMTEuNyAxOSAxNCAxNSAxNiA1Yy40LTIuMSAxLTMgMi0zWiIvPjxwYXRoIGZpbGw9IiM5NTgwZmYiIGQ9Ik0zNSAwcTEuNCA3LjIgOC44IDguOFEzNi40IDEwLjIgMzUgMThxLTEuOC03LjYtOS05LjJRMzMgNyAzNSAwWiIvPjxjaXJjbGUgY3g9IjM1LjUiIGN5PSIzNi41IiByPSIzLjMiIGZpbGw9IiM2YzU5ZWYiLz48L3N2Zz4K" type="image/svg+xml">
 <style id="skin">
@@ -102,6 +102,19 @@ dialog{padding:0;width:min(92%,570px);max-height:88dvh;color:var(--ink);border:0
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{.bar,.taskFoot,.tools,.route,.skip,#toast{display:none!important}body,.panel{background:white;box-shadow:none}.practice{display:block}.taskbody{padding:12pt}.choice{break-inside:avoid}}
+
+.generator,.genoptions,.infinite{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.generator{justify-content:space-between;background:#fbfaff;border-bottom:1px solid #e5e2f3;padding:12px clamp(14px,3vw,34px);gap:8px}
+.infinite{font-weight:630;color:#5140bd;letter-spacing:-.02em;gap:7px}
+.infinite b{font-size:1.7rem;line-height:1}
+.generator select,.generator .swap{background-color:white;min-height:38px;width:auto;min-width:0;padding:7px 12px;font-size:.88rem;font-weight:570;line-height:1.3;border:1px solid #ddd9ee;border-radius:10px}
+.generator select{padding-right:32px;background-position:right 10px center}
+.generator .swap{color:#5140bd;gap:7px}
+.generator .swap:hover{background:#f0edff;border-color:#b7afeb}
+.math{overflow-wrap:anywhere}
+@media(max-width:650px){.infinite{display:none}.genoptions{width:100%;justify-content:space-between;gap:5px}.generator{padding:10px 13px}.generator select,.generator .swap{font-size:.83rem}.generator .swap{padding:7px 8px}.generator select{padding-left:7px;padding-right:27px}}
+@media(max-width:370px){.generator .swap svg{display:none}.generator select,.generator .swap{font-size:.78rem}}
+@media print{.generator{display:none}}
 </style></head><body>
 <a href="#main" class="skip">К заданию</a>
 <header class="bar"><div class="wrap top">
@@ -176,7 +189,133 @@ root.Lessons={topics,cases,tags};
 (function(root){
 'use strict';
 const {cases,tags}=root.Lessons;
-const fresh=()=>({format:"veroyatno-1",attempts:[],drafts:{},round:0,cursor:0});
+const cache=new Map();
+function generate(t,v){
+ const key=t+'|'+v;
+ if(cache.has(key))return cache.get(key);
+ const [level,seed,seq]=v.split('.').map(Number);
+ let x=(seed^Math.imul(0x45d9f3b,seq+1)^Math.imul(t+17,0x85ebca6b)^Math.imul(level,0x27d4eb2d)^Math.floor(seq/4294967296))>>>0;
+ function random(){x=x+0x6D2B79F5|0;let y=Math.imul(x^x>>>15,1|x);y^=y+Math.imul(y^y>>>7,61|y);return ((y^y>>>14)>>>0)/4294967296}
+ const I=(a,b)=>a+Math.floor(random()*(b-a+1));
+ const z=(seq+seed+t)%2,L=level;
+ const N=x=>String(Math.round((x+1e-10)*100)/100).replace('.',',');
+ function Q(name,story,ask,p,math,why,hint,wrong,unit='%'){
+  const fmt=a=>{
+   if(unit!=='%')return N(a)+unit;
+   const rate=100*a;
+   return (rate>0&&rate<0.01||rate<100&&rate>99.99?String(+rate.toFixed(6)).replace('.',','):N(rate))+'%'
+  };
+  const best=fmt(p),opts=[[best,'']];
+  const add=(a,reason)=>{if(a>=0&&(unit!=='%'||a<=1)&&!opts.some(y=>y[0]===fmt(a)))opts.push([fmt(a),reason])};
+  for(const [a,reason] of wrong)add(a,reason);
+  if(unit==='%')add(1-p,'Это вероятность противоположного события.');
+  for(const m of [1,-1,2,-2,3,-3,4,-4,5,-5,6,-6]){
+   if(opts.length>=4)break;
+   add(p+m*(unit==='%'?.032:2),'Проверь вычисления. '+hint)
+  }
+  opts.length=4;
+  for(let i=3;i>0;i--){let j=I(0,i);[opts[i],opts[j]]=[opts[j],opts[i]]}
+  const a=[story,ask,opts.map(o=>o[0]),opts.findIndex(o=>o[0]===best),why,math+(Math.abs((unit==='%'?100:1)*p*100-Math.round((unit==='%'?100:1)*p*100))<1e-7?' = ':' ≈ ')+best,opts.map(o=>o[1]),hint,name,L];
+  if(cache.size>=3000)cache.delete(cache.keys().next().value);
+  cache.set(key,a);return a
+ }
+ if(t===0){
+  if(L===1){
+   const h=I(11,89),f=I(14,157),m=I(5,48),n=I(400,1450);
+   return Q(z?'Пропущенные сигналы':'Ложные сигналы',`Телескоп записал ${n} сигналов. Алгоритм правильно выделил ${h} космических, пропустил ещё ${m} и ошибочно выделил ${f} земных.`,z?'Какую долю всех космических сигналов нашли?':'Какова доля космических сигналов среди выделенных?',h/(h+(z?m:f)),`${h} / (${h} + ${z?m:f})`,z?'Реальные сигналы включают найденные и пропущенные.':'Учитываем все выделенные сигналы, включая ложные.','Определи, среди каких сигналов нужно считать долю.',[[h/n,'Это доля верных находок среди всех записей.'],[h/(h+(z?f:m)),'Здесь перепутаны условие и событие.'],[(h+m)/n,'Это частота космических сигналов во всём потоке.']])
+  }
+  const d=I(2,31),a=I(66,97),b=I(3,23),k=L===3?2:1;
+  const h=z?100-a:a,f=z?100-b:b,H=d*h**k,F=(100-d)*f**k,exp=k===2?'²':'';
+  return Q(k===1?'Базовая частота':'Два фильтра',`Космические сигналы составляют ${d}% потока. ${k===1?'Фильтр отмечает':'Каждый из двух фильтров отмечает'} ${a}% космических сигналов и ${b}% помех.${k===2?' При известном типе сигнала решения фильтров независимы.':''}`,`Какова вероятность, что сигнал космический, если ${k===2?'оба фильтра его '+(z?'оставили без отметки':'отметили'):'фильтр его '+(z?'не отметил':'отметил')}?`,H/(H+F),`${d} × ${h}${exp} / (${d} × ${h}${exp} + ${100-d} × ${f}${exp})`,`Взвесь частоты по долям сигналов каждого типа.${k===2?' Для каждого типа вероятность двух совпадений равна квадрату вероятности одного.':''} Раздели вклад космических сигналов на сумму обоих вкладов.`,'Построй две ветви дерева и посчитай вероятность наблюдения на каждой.',[[d/100,'Это доля до проверки.'],[(h/100)**k,'Это вероятность наблюдения при известном типе сигнала.'],[h**k/(h**k+f**k),'Так получилось бы при равных долях двух типов сигналов.']])
+ }
+
+ if(t===1){
+  const n=I(31,126),m=I(151,433),a=I(9,n-9),b=I(15,m-10);
+  if(L===1)return Q(z?'Доля отказов':'Общая доля',`На первой вершине получено ${n} замеров, из них ${a} точных. На второй — ${m} замеров, из них ${b} точных.`,`Какова доля ${z?'неточных':'точных'} замеров в общей выборке?`,z?1-(a+b)/(m+n):(a+b)/(m+n),`${z?m+n-a-b:a+b} / ${n+m}`,'Сложи количества нужных наблюдений и раздели на общий размер выборки.','У вершин разное число наблюдений.',[[(a/n+b/m)/2,'Усреднять две доли напрямую можно при равных размерах групп.'],[a/n,'Учтена только первая вершина.'],[b/m,'Учтена только вторая вершина.']])
+  if(L===2){
+   const target=I(51,86),good=I(12,Math.floor(n*.45)),r=target/100,need=Math.ceil((target*n-good*100)/(100-target));
+   return Q('Порог точности',`Станция провела ${n} измерений. Из них ${good} прошли проверку. Дальше каждое новое измерение проходит проверку.`,`Сколько ещё измерений нужно как минимум, чтобы доля прошедших достигла ${target}%?`,need,`⌈(${target} × ${n} − 100 × ${good}) / ${100-target}⌉`,'Каждое новое измерение увеличивает и числитель, и знаменатель. Реши неравенство и округли вверх.',`Пусть x — новые измерения. Тогда (${good} + x) / (${n} + x) ≥ ${target}%.`,[[Math.ceil(r*n)-good,'Здесь размер выборки остался прежним.'],[need-1,'Ещё одно измерение необходимо для достижения порога.'],[need+1,'Порог уже будет достигнут раньше.']],'')
+  }
+  const k=I(2,5),p=a/n;let none=1;for(let j=0;j<k;j++)none*=(n-a-j)/(n-j);
+  return Q('Без возвращения',`Из ${n} проб породы в ${a} есть кварц. Лаборатория случайно выбирает ${k} разных проб без возвращения.`,z?'Какова вероятность, что кварц не встретится?':'Какова вероятность найти кварц хотя бы в одной пробе?',z?none:1-none,(z?'':'1 − ')+Array.from({length:k},(_,j)=>`(${n-a-j}/${n-j})`).join(' × '),'Перемножь вероятности последовательно выбрать пробы без кварца.'+(z?'':' Вычти результат из единицы.'),'После каждого выбора без кварца в обеих частях дроби становится на одну пробу меньше.',[[z?(1-p)**k:1-(1-p)**k,'Так было бы при возвращении каждой пробы в набор.'],[p,'Это доля кварцевых проб до отбора.'],[p**k,'Это шанс всех успехов с возвращением.']])
+ }
+ if(t===2){
+  const A=I(13,64),B=I(19,79),a=A/100,b=B/100,n=I(3,8),k=I(1,n-1);
+  const story=`Шанс увидеть сияние в первую ночь — ${A}%, во вторую — ${B}%. События независимы.`;
+  if(L===1)return Q('Две ночи',story,z?'Какова вероятность увидеть сияние обе ночи?':'Какова вероятность увидеть сияние хотя бы раз?',z?a*b:1-(1-a)*(1-b),z?`${A}% × ${B}%`:`1 − ${100-A}% × ${100-B}%`,z?'Для независимых событий перемножь вероятности.':'Вычти из единицы вероятность двух ночей без сияния.','Обе ночи без сияния — противоположность хотя бы одному наблюдению.',[[a+b,'При сложении дважды учитывается совместный исход.'],[z?a+b-a*b:a*b,'Обрати внимание на разницу между «оба» и «хотя бы одно».'],[a*(1-b),'Это сияние только в первую ночь.']])
+  if(L===2)return Q('Два наблюдения',story,z?'Какова вероятность увидеть сияние ровно в одну ночь?':'При условии, что сияние было хотя бы раз, какова вероятность, что оно было обе ночи?',z?a*(1-b)+b*(1-a):a*b/(a+b-a*b),z?`${A}% × ${100-B}% + ${B}% × ${100-A}%`:`(${A}% × ${B}%) / (1 − ${100-A}% × ${100-B}%)`,z?'Сложи два несовместимых исхода. В каждом из них только одна ночь с сиянием.':'Среди исходов хотя бы с одним наблюдением найди долю двойных наблюдений.','Выпиши четыре сочетания наблюдений за две ночи.',[[a*b,'Это безусловная вероятность двух наблюдений.'],[a+b-a*b,'Это вероятность хотя бы одного наблюдения.'],[a*(1-b),'Это только один из двух однократных исходов.']])
+  let c=1;for(let i=1;i<=k;i++)c=c*(n-i+1)/i;
+  const one=a**k*(1-a)**(n-k);
+  return Q('Число наблюдений',`Экспедиция провела ${n} ночей на полярной станции. Каждую ночь шанс увидеть сияние равен ${A}%. Наблюдения независимы.`,`Какова вероятность, что число ночей с сиянием равно ${k}?`,c*one,`${c} × (${A}%)^${k} × (${100-A}%)^${n-k}`,`Есть ${c} способов выбрать ${k} ночей из ${n}. Умножь вероятность одного конкретного порядка на число таких порядков.`,'Примени биномиальную формулу. Учитывай и ночи без сияния.',[[one,'Учтён только один порядок событий.'],[a**k,'Здесь не учтены ночи без сияния.'],[1-(1-a)**n,'Это вероятность хотя бы одного наблюдения.']])
+ }
+
+ if(t===3){
+  const n=I(90,380),m=I(22,160),a=I(10,n-15),b=I(2,m-4);
+  if(L===1)return Q('Неполный архив',`Из ${n+m} камер удалось вернуть ${n}. На ${a} из возвращённых есть снимки лис. Данные остальных ${m} камер недоступны.`,`Какова ${z?'наибольшая':'наименьшая'} возможная доля камер со снимками лис среди всех установленных?`,(a+(z?m:0))/(n+m),`${z?a+m:a} / ${m+n}`,z?'Для верхней границы считаем, что на всех пропавших камерах есть лисы.':'Для нижней границы считаем, что на всех пропавших камерах лис нет.','В знаменателе должны быть все установленные камеры.',[[a/n,'Это доля только среди найденных.'],[(a+(z?0:m))/(n+m),'Это противоположная граница.'],[m/(m+n),'Это доля пропавших камер.']])
+  if(L===2){
+   const w=I(13,83);
+   return Q('Неравный отбор',`На лес приходится ${w}% всех точек наблюдения, на тундру — ${100-w}%. В случайной выборке по лесу следы есть в ${a} из ${n} точек, по тундре — в ${b} из ${m}.`,`Оцени долю точек ${z?'без следов':'со следами'} по всей территории с учётом долей зон.`,(z?1:0)+(z?-1:1)*(w*a/n+(100-w)*b/m)/100,`${z?'1 − (':''}${w}% × ${a}/${n} + ${100-w}% × ${b}/${m}${z?')':''}`,'Вес каждой зоны задаёт её доля в общей совокупности. Оцени частоту в каждой зоне, затем объедини оценки.','Сравни долю зоны в выборке и среди всех точек.',[[(a+b)/(m+n),'Это доля в выборке без поправки на отбор.'],[(a/n+b/m)/2,'Здесь обеим зонам дали одинаковый вес.'],[a/n,'Это доля только в лесу.']])
+  }
+  const A=I(45,92),B=I(9,43),r=I(22,84),X=r/A,Y=(100-r)/B;
+  return Q('Скрытая доля',`В архив попадает ${A}% кадров с животными и ${B}% пустых кадров. Среди архивных кадров ровно ${r}% содержат животных.`,`Какова доля ${z?'пустых кадров':'кадров с животными'} в исходном потоке?`,(z?Y:X)/(X+Y),`${z?(100-r)+'/'+B:r+'/'+A} / (${r}/${A} + ${100-r}/${B})`,'Для каждой группы раздели её долю в архиве на вероятность попадания туда. Полученные веса нормируй на их сумму.','Восстанови относительные размеры двух групп до отбора.',[[r/100,'Это доля кадров с животными после отбора.'],[r*A/(r*A+(100-r)*B),'Так фильтр применяется второй раз.'],[B/100,'Это вероятность отбора пустого кадра.']])
+ }
+ if(t===4){
+  const n=I(52,198),m=I(55,202),a=I(6,n-5),b=I(7,m-4),p=I(15,47),q=I(54,87);
+  if(L===1)return Q('Ошибка прогноза',`Число дней с прогнозом дождя ${p}% — ${n}. Из них дождливых — ${a}.`,z?'Какова наблюдаемая доля дней без дождя?':'На сколько процентных пунктов фактическая частота дождя отличается от прогноза по модулю?',z?1-a/n:Math.abs(100*a/n-p),z?`(${n} − ${a}) / ${n}`:`|100 × ${a}/${n} − ${p}|`,z?'Раздели число сухих дней на общее число дней.':'Сначала переведи число дождливых дней в проценты. Затем возьми абсолютную разницу.','Отдели частоту наблюдений от заявленной вероятности.',z?[[1-p/100,'Это прогноз, а не наблюдаемая доля.'],[p/100,'Это прогноз вероятности дождя.']]:[[100*a/n,'Это сама частота.'],[p,'Это исходный прогноз.'],[Math.abs(p-a),'Нельзя вычитать число дней из процентов.']],z?'%':' п. п.')
+  const s=`В первой группе прогноз дождя был ${p}% на каждый из ${n} дней, дождь шёл ${a} дней. Во второй прогноз был ${q}% на каждый из ${m} дней, дождь шёл ${b} дней.`;
+  if(L===2){
+   const A=Math.abs(100*a/n-p),B=Math.abs(100*b/m-q);
+   return Q('Калибровка групп',s,'Найди среднюю абсолютную ошибку калибровки в процентных пунктах, взвесив ошибки групп по числу дней.',(A*n+B*m)/(n+m),`(|${100*a} − ${n*p}| + |${100*b} − ${m*q}|) / ${n+m}`,'В каждой группе возьми модуль разницы между частотой и прогнозом. Умножь на число дней группы и раздели сумму на общее число дней.','Возьми модули до объединения групп.',[[(A+B)/2,'Группы получили равный вес.'],[Math.abs(100*(a+b)-n*p-m*q)/(n+m),'Здесь ошибки разных знаков могут компенсироваться.'],[A,'Это ошибка только первой группы.']],' п. п.')
+  }
+  const P=p/100,R=q/100,x=a*(1-P)**2+(n-a)*P**2,y=b*(1-R)**2+(m-b)*R**2;
+  return Q('Оценка Брайера',s,'Чему равна средняя квадратичная ошибка за все дни, умноженная на 100? Дождь кодируется единицей, сухой день — нулём, прогноз — долей.',100*(x+y)/(n+m),`(${a}×${100-p}² + ${n-a}×${p}² + ${b}×${100-q}² + ${m-b}×${q}²) / ${100*(m+n)}`,'Суммируй квадраты ошибок отдельно для дождливых и сухих дней в обеих группах. Деление учитывает перевод из процентов в доли и масштаб 100.','Для прогноза p ошибки в квадрате равны (1 − p)² и p².',[[50*(x/n+y/m),'Здесь веса групп равны.'],[100*x/n,'Учтена только первая группа.'],[100*y/m,'Учтена только вторая группа.']],'')
+ }
+ const a=I(10,137),b=I(12,149),c=I(7,98),d=I(11,125),n=a+b+c+d;
+ const s=`За ${n} сеансов маяк A был слышен ${a+c} раз, маяк B — ${b+c} раз, оба вместе — ${c} раз.`;
+ if(L===1)return Q('Пересечение',s,z?'В скольких сеансах был слышен ровно один маяк?':'В скольких сеансах был слышен хотя бы один маяк?',z?a+b:a+b+c,`${a+c} + ${b+c} − ${z?'2 × ':''}${c}`,z?'Общие сеансы вошли в сумму дважды. Исключи их полностью.':'Совместные сеансы уже посчитаны дважды. Вычти их один раз.','Раздели сеансы на «только A», «только B», «оба» и «ни один».',[[a+b+2*c,'Совместные сеансы учтены дважды.'],[z?a+b+c:a+b,'Проверь, должны ли войти совместные сеансы.'],[d,'Это число сеансов без связи.']],'')
+ if(L===2)return Q('Сеансы связи',s,z?'Если A не слышен, какова вероятность услышать B в случайном сеансе?':'Если слышен хотя бы один маяк, какова вероятность услышать оба?',z?b/(b+d):c/(a+b+c),z?`(${b+c} − ${c}) / (${n} − ${a+c})`:`${c} / (${a+c} + ${b+c} − ${c})`,z?'Из сеансов без A выбери те, в которых есть только B.':'Раздели число совместных сеансов на размер объединения.','Сначала ограничь множество сеансов по условию.',[[c/n,'Это безусловная доля совместных сеансов.'],[(b+c)/n,'Это общая доля сеансов с B.'],[c/(a+c),'Это доля совместных сеансов среди сеансов с A.']])
+ const e=I(21,89),f=I(15,84),g=I(11,63),A=a+c+e+g,B=b+c+f+g,C=d+e+f+g;
+ return Q('Три маяка',`В журнале записано число сеансов с каждым маяком, включая совместные. A — ${A}, B — ${B}, C — ${C}. Пересечения пар AB, AC и BC равны ${c+g}, ${e+g} и ${f+g}. Во всех трёх пересечениях учтены ${g} сеансов со всеми маяками.`,z?'В скольких сеансах слышен ровно один маяк?':'Сколько сеансов связи хотя бы с одним маяком?',z?a+b+d:a+b+c+d+e+f+g,`${A+B+C} − ${z?'2 × ':''}${c+e+f+3*g} + ${z?'3 × ':''}${g}`,z?'Вычти каждое попарное пересечение дважды. Тройное пересечение получило вес −3, поэтому прибавь три его размера.':'Из суммы трёх размеров вычти попарные пересечения. Верни один раз тройное пересечение.','Посчитай, сколько раз учтён сеанс связи сразу с тремя маяками.',[[A+B+C,'Это сумма с повторениями.'],[a+b+d+c+e+f,'Исключены только тройные сеансы.'],[c+e+f,'Это сеансы ровно с двумя маяками.']],'')
+}
+const labels=['Авто','Базовый','Средний','Сложный'];
+const levels=[0,1,2,3];
+const seed=()=>Math.floor(Math.random()*4294967296);
+const fresh=()=>({format:'veroyatno-2',attempts:[],drafts:{},round:0,cursor:0,seed:seed(),serial:cases.map(()=>0),level:0});
+const generated=v=>typeof v==='string'&&/^[123]\.\d{1,10}\.\d{1,16}$/.test(v)&&Number.isSafeInteger(+v.split('.')[2]);
+const question=({t,v})=>typeof v==='number'?cases[t][v]:generate(t,v);
+const correct=a=>question(a)[3]===a.pick;
+const questionKey=q=>q[0]+'|'+q[1];
+function difficulty(s,t){
+ if(s.level)return s.level;
+ const recent=[];
+ for(let i=s.attempts.length-1;i>=0&&recent.length<4;i--)if(s.attempts[i].t===t)recent.push(correct(s.attempts[i]));
+ return recent.length>=3&&recent.slice(0,3).every(Boolean)?3:recent.length>=2&&!recent[0]&&!recent[1]?1:2
+}
+const seenSets=new WeakMap();
+function seenFor(s,t){
+ if(!seenSets.has(s))seenSets.set(s,[]);
+ const sets=seenSets.get(s);
+ if(!sets[t])sets[t]=new Set(s.attempts.filter(a=>a.t===t).map(a=>questionKey(question(a))));
+ return sets[t]
+}
+function nextVariant(s,t){
+ if(s.drafts[t]?.v!==undefined)return s.drafts[t].v;
+ const seen=seenFor(s,t),level=difficulty(s,t);
+ let v;
+ for(let i=0;i<128;i++){
+  v=level+'.'+s.seed+'.'+s.serial[t];
+  if(!seen.has(questionKey(generate(t,v))))break;
+  s.serial[t]++;
+ }
+ return v;
+}
+function replace(s,t,level=s.level){
+ ensure(levels.includes(level));const v=nextVariant(s,t);
+ seenFor(s,t).add(questionKey(question({t,v})));
+ delete s.drafts[t];s.serial[t]++;s.level=level;
+ return nextVariant(s,t)
+}
+
 function ensure(test){if(!test)throw Error('Проверь файл. Нужна полная копия «Вероятно» в формате HTML или текст журнала без изменений структуры.')}
 const topic=t=>Number.isInteger(t)&&t>=0&&t<cases.length;
 const validText=(s,max=1200)=>typeof s==="string"&&s.length<=max;
@@ -184,15 +323,22 @@ const pct=p=>Number.isInteger(p)&&p>=0&&p<=100;
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const ans=a=>Number.isInteger(a)&&a>=0&&a<4;
 const recordFor=(s,t)=>s.attempts.find(a=>a.t===t&&a.r===s.round);
-const nextVariant=(s,t)=>s.attempts.reduce((n,a)=>n+(a.t===t),0)%cases[t].length;
-const question=a=>cases[a.t][a.v];
-const correct=a=>question(a)[3]===a.pick;
 function draft(d){ensure(obj(d)&&(d.pick===null||ans(d.pick))&&pct(d.conf)&&d.conf%5===0&&validText(d.note));return {pick:d.pick,conf:d.conf,note:d.note}}
 function parse(s){
- ensure(obj(s)&&s.format==='veroyatno-1'&&Array.isArray(s.attempts)&&s.attempts.length<=12000&&obj(s.drafts)&&topic(s.cursor));
+ ensure(obj(s)&&['veroyatno-1','veroyatno-2'].includes(s.format)&&Array.isArray(s.attempts)&&obj(s.drafts)&&topic(s.cursor));
+ const old=s.format==='veroyatno-1',base=old?fresh():s;
+ ensure(Number.isInteger(base.seed)&&base.seed>=0&&base.seed<4294967296&&levels.includes(base.level)&&Array.isArray(base.serial)&&base.serial.length===6&&base.serial.every(i=>Number.isSafeInteger(i)&&i>=0&&i<Number.MAX_SAFE_INTEGER-1000));
+ const last=cases.map(()=>-1);
+ function verify(t,v,isDraft=false){
+  if(typeof v==='number')return last[t]<0&&v===nums[t]++%cases[t].length;
+  if(old||!generated(v))return false;
+  const [,key,id]=v.split('.').map(Number);
+  if(key!==base.seed||id<=last[t]||(isDraft?id!==base.serial[t]:id>=base.serial[t]))return false;
+  last[t]=id;return true
+ }
  let nums=cases.map(()=>0),r=0,seen=new Set();
  const attempts=s.attempts.map(a=>{
-  ensure(obj(a)&&topic(a.t)&&a.v===nums[a.t]++%cases[a.t].length&&ans(a.pick)&&Number.isSafeInteger(a.at)&&a.at>=0&&a.at<8640000000000000&&(tags.includes(a.tag)||a.tag==='')&&validText(a.after));
+  ensure(obj(a)&&topic(a.t)&&verify(a.t,a.v)&&ans(a.pick)&&Number.isSafeInteger(a.at)&&a.at>=0&&a.at<8640000000000000&&(tags.includes(a.tag)||a.tag==='')&&validText(a.after));
   if(a.r!==null){
    if(seen.size===cases.length){r++;seen.clear()}
    ensure(a.r===r&&!seen.has(a.t));seen.add(a.t);
@@ -200,15 +346,15 @@ function parse(s){
   return {...draft(a),t:a.t,v:a.v,at:a.at,r:a.r,tag:a.tag,after:a.after};
  });
  ensure(s.round===r||s.round===r+1&&seen.size===cases.length);
- const drafts={};for(const [k,v] of Object.entries(s.drafts)){ensure(/^[0-5]$/.test(k)&&!(s.round===r&&seen.has(+k)));drafts[k]=draft(v)}
- return {format:s.format,round:s.round,attempts,drafts,cursor:s.cursor}
+ const drafts={};for(const [k,v] of Object.entries(s.drafts)){ensure(/^[0-5]$/.test(k)&&!(s.round===r&&seen.has(+k)));const id=old?nums[k]%4:v.v;ensure(verify(+k,id,true));drafts[k]={...draft(v),v:id}}
+ return {format:'veroyatno-2',round:s.round,attempts,drafts,cursor:s.cursor,seed:base.seed,level:base.level,serial:base.serial.slice()}
 }
 function submit(s,t,d,extra=false){
  if(!topic(t)||(!extra&&recordFor(s,t)))throw Error('В этой серии ответ уже есть.');
  if(!ans(d.pick))throw Error('Сначала выбери ответ.');
- if(s.attempts.length>=12000)throw Error('Достигнут предел записей. Скачай копию перед началом нового журнала.');
+ if(d.v!==undefined&&d.v!==nextVariant(s,t))throw Error('Условие изменилось. Обнови страницу.');
  const a={t,v:nextVariant(s,t),r:extra?null:s.round,at:Date.now(),tag:'',after:'',...draft(d)};
- s.attempts.push(a);delete s.drafts[t];return a;
+ seenFor(s,t).add(questionKey(question(a)));s.serial[t]++;s.attempts.push(a);delete s.drafts[t];return a;
 }
 function stats(arr){
  const n=arr.length,hits=arr.filter(correct).length,high=arr.filter(a=>a.conf>=80&&!correct(a)).length;
@@ -250,7 +396,7 @@ function followUps(arr){
  }
  return groups;
 }
-root.VLab={followUps,fresh,parse,recordFor,nextVariant,question,correct,submit,stats,bins,birthday,detect,draw,sampleBand};
+root.VLab={labels,replace,difficulty,followUps,fresh,parse,recordFor,nextVariant,question,correct,submit,stats,bins,birthday,detect,draw,sampleBand};
 })(globalThis)
 
 </script>
@@ -391,32 +537,39 @@ function route(){
    const a=C.recordFor(s,i),active=i===s.cursor&&!showExtra&&!showSummary;
    return `<button class="topic ${active?'current':''}" data-do="topic" data-i="${i}" ${active?'aria-current="step"':''}>${symbol(i)}<span><b>${name}</b><small>${sub}</small></span><span class="state ${a?C.correct(a)?'good':'bad':''}" aria-label="${a?C.correct(a)?'Верно':'Ошибка':'Без ответа'}">${a?icon(C.correct(a)?'check':'x',15):''}</span></button>`
  }).join('')}</div>${done===6?button('summary','Итоги серии','full ghost'):''}</section>
- <section class="tip"><div class="hintmark">${icon('bulb',22)}</div><div><h3>Зачем указывать уверенность?</h3><p>Если ты уверен на 80%, то из десяти похожих ответов примерно восемь должны быть верными.</p><a class="link" href="#progress">Посмотреть прогресс</a></div></section></aside>`
+ <section class="tip"><div class="hintmark">${icon('bulb',22)}</div><div><h3>Как меняется сложность?</h3><p>В режиме «Авто» три верных ответа подряд по теме повышают уровень до сложного, две ошибки снижают до базового. В остальных случаях уровень средний.</p><a class="link" href="#progress">Посмотреть прогресс</a></div></section></aside>`
 }
 
 
 function letter(i){return ['А','Б','В','Г'][i]}
 function practice(){
- const showExtra=extraTopic!==null,t=extraTopic??s.cursor,answer=current(),v=answer?answer.v:C.nextVariant(s,t),q=cases[t][v];
+ const showExtra=extraTopic!==null,t=extraTopic??s.cursor,answer=current(),v=answer?answer.v:C.nextVariant(s,t),q=C.question({t,v});
  if(!showExtra)draft=s.drafts[t]??freshDraft();
+ if(!answer){
+   if(draft.v!==undefined&&draft.v!==v)draft=freshDraft();
+   draft.v=v;
+   if(!stored&&!block)save();
+ }
  const done=underway().length;
  if(!showExtra&&showSummary&&done===6){roundSummary();return}
- const header=`<div class="sky theme${t}"><div class="kicker">${showExtra?'Повторение':`Задача ${t+1} из 6`}</div><h1>${topics[t][0]}</h1><div class="subject">${topics[t][1]}</div></div>`;
+ const controls=answer?'':`<div class="generator"><span class="infinite"><b>∞</b> Практика</span><div class="genoptions"><select id="level" aria-label="Сложность задачи">${C.labels.map((item,i)=>`<option value="${i}" ${i===s.level?'selected':''}>${item}</option>`).join('')}</select>${button('another',icon('repeat',16)+'Другая задача','swap')}</div></div>`;
+ const header=`<div class="sky theme${t}"><div class="kicker">${showExtra?'Свободная практика':`Серия ${s.round+1} · ${t+1} из 6`}</div><h1>${q[8]||topics[t][0]}</h1><div class="subject">${topics[t][1]}${q[9]?" · "+C.labels[q[9]]:""}</div></div>`;
  const choices=q[2].map((choice,i)=>{
   const chosen=(answer||draft).pick===i;
   const cls=answer?(i===q[3]?'yes':chosen?'no':'quiet'):(chosen?'selected':'');
   return `<button class="choice ${cls}" type="button" data-do="choose" data-i="${i}" ${answer?'disabled':''} role="radio" aria-checked="${chosen}" tabindex="${!answer&&i===(draft.pick??0)?0:-1}"><span class="letter">${letter(i)}</span><span>${esc(choice)}</span>${answer&&(chosen||i===q[3])?icon(i===q[3]?'check':'x',20):''}</button>`
  }).join('');
- $('main').innerHTML=`<div class="practice"><article class="panel task">${header}
+ $('main').innerHTML=`<div class="practice"><article class="panel task">${header}${controls}
  <div class="taskbody"><p class="story">${esc(q[0])}</p><h2 class="question" id="question">${esc(q[1])}</h2>${answer?'':noteFromLast(t)}
  <div class="choices ${q[2].some(x=>x.length>22)?'wide':q[2].some(x=>x.length>8)?'worded':''}" role="radiogroup" aria-labelledby="question">${choices}</div>
  ${answer?feedback(answer):`<div class="confidence"><label for="conf">Насколько ты уверен?</label><output id="confNum" for="conf">${pct(draft.conf)}</output></div>
  <input id="conf" class="slide" type="range" min="0" max="100" step="5" value="${draft.conf}" style="--fill:${draft.conf}%" aria-valuetext="${draft.conf}%">
  <div class="ends"><span>Совсем не уверен</span><span>Точно знаю</span></div>
  <details class="thought" ${draft.note?'open':''}><summary>${icon('pen',17)}Записать ход мысли</summary><textarea id="before" aria-label="Ход мысли до ответа" maxlength="1200" placeholder="Как ты получил ответ? Что могло бы его изменить?">${esc(draft.note)}</textarea></details>
- <div class="taskFoot">${button(showExtra?'back':'hint',showExtra?(showSummary?'К итогам серии':'Вернуться к серии'):icon('bulb',18)+'Подсказка','plain',showExtra?'':'aria-expanded="false" aria-controls="hintBox"')}${button('answer','Проверить ответ','primary',draft.pick===null?'disabled':'')}</div><div id="hintBox" class="explain" hidden>${topics[t][4]}</div>`}</div>
+ <div class="taskFoot">${button(showExtra?'back':'hint',showExtra?(showSummary?'К итогам серии':'Вернуться к серии'):icon('bulb',18)+'Подсказка','plain',showExtra?'':'aria-expanded="false" aria-controls="hintBox"')}${button('answer','Проверить ответ','primary',draft.pick===null?'disabled':'')}</div><div id="hintBox" class="explain" hidden>${esc(q[7]||topics[t][4])}</div>`}</div>
  </article>${route()}</div>`;
  if(!answer){
+  $('level').onchange=e=>{const level=+e.target.value;e.target.value=s.level;requestChange(level)};
   const group=$('main').querySelector('.choices');
   group.onkeydown=e=>{
    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!e.target.matches('.choice'))return;
@@ -431,6 +584,17 @@ function practice(){
   $('conf').oninput=e=>{const val=+e.target.value;draft.conf=val;$('confNum').textContent=val+'%';e.target.style.setProperty('--fill',val+'%');e.target.setAttribute('aria-valuetext',val+'%');saveDraft()};
   $('before').oninput=e=>{draft.note=e.target.value;saveDraft()};
  }else bindReflection();
+}
+function requestChange(level){
+ if(draft.note.trim()||draft.pick!==null){
+  modal('Заменить задачу?',`<div class="dialogbody"><p>Ответ и заметка к этой незавершённой задаче исчезнут. Проверенные решения останутся в журнале.</p><div class="row">${button('close','Оставить','ghost')}${button('replace','Заменить','primary','data-i="'+level+'"')}</div></div>`);return
+ }
+ change(level)
+}
+function change(level){
+ const t=extraTopic??s.cursor;
+ C.replace(s,t,level);retryDrafts.delete(t);draft=freshDraft();save();practice();
+ $('announcer').textContent='Новая задача. '+$('question').textContent;
 }
 function saveDraft(){
  if(extraTopic!==null){retryDrafts.set(extraTopic,draft);return}
@@ -450,7 +614,7 @@ function bindReflection(){
 }
 function feedback(a){
  const showExtra=extraTopic!==null;
- return `${explanation(a,true)}${reflection(a)}<div class="taskFoot">${button('repeat',icon('repeat',17)+'Ещё пример','ghost',`data-i="${a.t}"`)}${button(showExtra?'back':underway().length===6?'summary':'next',showExtra?(showSummary?'К итогам серии':'К серии'):underway().length===6?'Итоги серии':'Следующая задача','primary')}</div>`
+ return `${explanation(a,true)}${reflection(a)}<div class="taskFoot">${button('repeat',icon('repeat',17)+'Ещё по теме','ghost',`data-i="${a.t}"`)}${button(showExtra?'back':underway().length===6?'summary':'next',showExtra?(showSummary?'К итогам серии':'К серии'):underway().length===6?'Итоги серии':'Следующая задача','primary')}</div>`
 }
 
 function jump(t){leaveExtra();showSummary=false;s.cursor=t;save();openPage('practice')}
@@ -460,14 +624,14 @@ function extra(t){
 }
 function roundSummary(){
  const rows=underway(),stats=C.stats(rows),target=rows.filter(a=>!C.correct(a)).sort((a,b)=>b.conf-a.conf)[0];
- $('main').innerHTML=`<div class="practice"><article class="panel task"><div class="sky"><div class="kicker">Серия ${s.round+1} · Завершена</div><h1>${stats.hits} из 6 верно</h1><div class="subject">Средняя уверенность ${pct(stats.confidence)}</div></div><div class="taskbody"><h2>${target?'К чему вернуться':'Все ответы правильные'}</h2><p class="intro">${target?`Самая уверенная ошибка в задаче «${topics[target.t][0]}» при уверенности ${target.conf}%. ${topics[target.t][4]}`:'В журнале можно сверить ход решения и отметить, где правильный ответ оказался догадкой.'}</p>
- ${rows.map(a=>recordCard(a)).join('')}<div class="taskFoot">${target?button('repeat','Разобрать похожую','ghost',`data-i="${target.t}"`):''}${button('newRound','Новая серия','primary')}</div><p class="caption">В каждой теме четыре варианта. После четвёртого примеры повторяются.</p></div></article>${route()}</div>`
+ $('main').innerHTML=`<div class="practice"><article class="panel task"><div class="sky"><div class="kicker">Серия ${s.round+1} · Завершена</div><h1>${stats.hits} из 6 верно</h1><div class="subject">Средняя уверенность ${pct(stats.confidence)}</div></div><div class="taskbody"><h2>${target?'К чему вернуться':'Все ответы правильные'}</h2><p class="intro">${target?`Самая уверенная ошибка в задаче «${topics[target.t][0]}» при уверенности ${target.conf}%. ${C.question(target)[7]||topics[target.t][4]}`:'В журнале можно сверить ход решения и отметить, где правильный ответ оказался догадкой.'}</p>
+ ${rows.map(a=>recordCard(a)).join('')}<div class="taskFoot">${target?button('repeat','Разобрать похожую','ghost',`data-i="${target.t}"`):''}${button('newRound','Новая серия','primary')}</div><p class="caption">Новая серия создаёт шесть задач с другими условиями. Уровень «Авто» учитывает последние ответы по каждой теме.</p></div></article>${route()}</div>`
 }
 
 
 function recordCard(a){
  const ok=C.correct(a),q=C.question(a);
- return `<button class="record" data-do="review" data-i="${s.attempts.indexOf(a)}">${symbol(a.t)}<span class="recordtext"><b>${topics[a.t][0]}</b><small>${new Date(a.at).toLocaleDateString('ru-RU')} · ${a.r===null?'Повторение':'Серия '+(a.r+1)} · Вариант ${a.v+1}${a.tag?' · '+esc(a.tag):''}</small>${excerpt(a)}</span><span class="outcome"><b class="${ok?'green':'red'}">${ok?'Верно':'Ошибка'}</b><small>Уверенность ${a.conf}%</small></span></button>`;
+ return `<button class="record" data-do="review" data-i="${s.attempts.indexOf(a)}">${symbol(a.t)}<span class="recordtext"><b>${topics[a.t][0]}</b><small>${new Date(a.at).toLocaleDateString('ru-RU')} · ${a.r===null?'Повторение':'Серия '+(a.r+1)} · ${q[8]||('Вариант '+(a.v+1))}${a.tag?' · '+esc(a.tag):''}</small>${excerpt(a)}</span><span class="outcome"><b class="${ok?'green':'red'}">${ok?'Верно':'Ошибка'}</b><small>Уверенность ${a.conf}%</small></span></button>`;
 }
 function pendingReview(a){
  return !C.correct(a)&&!a.tag&&!a.after.trim();
@@ -505,7 +669,7 @@ function review(id){
  const isSwap=$('modal').open;
  if(!isSwap)returnReview={page,id};
  const a=s.attempts[id],q=C.question(a);
- modal(topics[a.t][0],`<div class="dialogbody"><small>${a.r===null?'Повторение':'Серия '+(a.r+1)} · Вариант ${a.v+1} · ${new Date(a.at).toLocaleDateString('ru-RU')}</small><p>${esc(q[0])}</p><h3>${esc(q[1])}</h3><div class="answerline"><span>Правильный ответ</span><b>${esc(q[2][q[3]])}</b></div>${explanation(a)}${reflection(a)}${neighbors(a)}${button('repeat','Решить похожую задачу','primary',`data-i="${a.t}"`)}</div>`);bindReflection();if(isSwap){$('dialogHeading').tabIndex=-1;$('dialogHeading').focus({preventScroll:true})}
+ modal(topics[a.t][0],`<div class="dialogbody"><small>${a.r===null?'Повторение':'Серия '+(a.r+1)} · ${q[8]||('Вариант '+(a.v+1))} · ${new Date(a.at).toLocaleDateString('ru-RU')}</small><p>${esc(q[0])}</p><h3>${esc(q[1])}</h3><div class="answerline"><span>Правильный ответ</span><b>${esc(q[2][q[3]])}</b></div>${explanation(a)}${reflection(a)}${neighbors(a)}${button('repeat','Решить похожую задачу','primary',`data-i="${a.t}"`)}</div>`);bindReflection();if(isSwap){$('dialogHeading').tabIndex=-1;$('dialogHeading').focus({preventScroll:true})}
 }
 function title(name,desc){return `<div class="title"><h1>${name}</h1><p>${desc}</p></div>`}
 function empty(t){return `<section class="panel empty"><div class="symbol violet">${icon('study',28)}</div><h2>${t}</h2><p>После проверки первого ответа здесь появятся твои данные.</p><a href="#practice" class="btn primary">К практике</a></section>`}
@@ -537,7 +701,7 @@ function matchesText(a,terms){
 function firstAttempts(rows){
  const seen=new Set();
  return rows.filter(a=>{
-  const key=a.t+'|'+a.v;
+  const q=C.question(a),key=q[0]+'|'+q[1];
   if(seen.has(key))return false;
   seen.add(key);
   return true;
@@ -546,7 +710,7 @@ function firstAttempts(rows){
 function scopeRow(unique){
  if(!s.attempts.length)return '';
  const n=s.attempts.length-unique.length;
- return '<div class="scopebar"><div class="seg" role="group" aria-label="Какие ответы включать в расчёт">'+[['all','Все ответы'],['first','Первые попытки']].map(([k,t])=>button('scope',t,'','data-scope="'+k+'" aria-pressed="'+(scope===k)+'"')).join('')+'</div><small>Решено разных задач — '+unique.length+' из '+cases.reduce((n,v)=>n+v.length,0)+'. '+(scope==='first'?'Для каждой задачи учтён только первый ответ.':n?'Повторных ответов на знакомые задачи — '+n+'.':'Все примеры встретились впервые.')+'</small></div>';
+ return '<div class="scopebar"><div class="seg" role="group" aria-label="Какие ответы включать в расчёт">'+[['all','Все ответы'],['first','Первые попытки']].map(([k,t])=>button('scope',t,'','data-scope="'+k+'" aria-pressed="'+(scope===k)+'"')).join('')+'</div><small>Решено разных задач — '+unique.length+'. '+(scope==='first'?'Для каждой задачи учтён только первый ответ.':n?'Повторных ответов на знакомые задачи — '+n+'.':'Все примеры встретились впервые.')+'</small></div>';
 }
 function excerpt(a){
  if(page!=='journal'||!simplify(query))return '';
@@ -598,7 +762,7 @@ function progress(){
  <article class="panel pad"><h2>По темам</h2><p class="intro">${scope==='first'?'Верных ответов с первой попытки':'Верных ответов из всех попыток'}</p>${by.map(x=>`<div class="topicRow">${symbol(x.t)}<span>${topics[x.t][1]}</span><b>${x.n?x.hits+' / '+x.n:'—'}</b></div>`).join('')}${target?`<p class="intro">Следующая тема для повторения</p>${button('repeat',topics[target.t][1],'ghost full',`data-i="${target.t}"`)}`:'<a class="btn ghost full" href="#practice">Вернуться к задачам</a>'}</article></div>${scope==='all'?followReport():''}`);
 }
 function help(){
- modal('Как пользоваться',`<div class="dialogbody">${[['scope','Практика','Выбери вариант и укажи, насколько уверен в ответе. До проверки можно записать свои мысли. В серии шесть задач в любом порядке. С клавиатуры выбери ответ стрелками или пробелом. Нажми Tab, чтобы перейти к шкале уверенности.'],['history','Разборы','После проверки открой «Мой разбор». Добавь отметку и запиши, что учтёшь в следующий раз. В журнале можно искать по условию и записям. Если ввести несколько слов, найдутся ответы, где есть все эти слова.'],['flask','Эксперименты','Меняй параметры моделей и сравнивай точный расчёт со случайными результатами. Они не влияют на твой прогресс.'],['chart','Прогресс','Сравни уверенность с долей верных ответов. Включи «Первые попытки», чтобы посмотреть, как ты решаешь незнакомые задачи. В режиме «Все ответы» видно, что изменилось после ошибки.']].map(([i,t,p])=>`<div class="helprow"><span class="symbol violet">${icon(i)}</span><div><h3>${t}</h3><p>${p}</p></div></div>`).join('')}${button('close','Понятно','primary')}</div>`)
+ modal('Как пользоваться',`<div class="dialogbody">${[['scope','Практика','Выбери вариант и укажи, насколько уверен в ответе. До проверки можно записать свои мысли. В серии шесть задач. Количество серий не ограничено. «Другая задача» заменяет условие без оценки. После проверки «Ещё по теме» позволяет продолжать сколько угодно. В режиме «Авто» стартовый уровень средний, три верных ответа подряд дают сложный уровень, две ошибки подряд — базовый. Подсчёт отдельный для каждой темы. С клавиатуры выбери ответ стрелками или пробелом. Нажми Tab, чтобы перейти к шкале уверенности.'],['history','Разборы','После проверки открой «Мой разбор». Добавь отметку и запиши, что учтёшь в следующий раз. В журнале можно искать по условию и записям. Если ввести несколько слов, найдутся ответы, где есть все эти слова.'],['flask','Эксперименты','Меняй параметры моделей и сравнивай точный расчёт со случайными результатами. Они не влияют на твой прогресс.'],['chart','Прогресс','Сравни уверенность с долей верных ответов. Включи «Первые попытки», чтобы посмотреть, как ты решаешь незнакомые задачи. В режиме «Все ответы» видно, что изменилось после ошибки.']].map(([i,t,p])=>`<div class="helprow"><span class="symbol violet">${icon(i)}</span><div><h3>${t}</h3><p>${p}</p></div></div>`).join('')}${button('close','Понятно','primary')}</div>`)
 }
 function download(){
  const u=URL.createObjectURL(new Blob([Portable.assemble(s)],{type:'text/html;charset=utf-8'})),a=document.createElement('a');a.download='veroyatno-'+new Date().toISOString().slice(0,10)+'.html';a.href=u;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
@@ -658,6 +822,8 @@ function resetTo(newState){
  document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;
  const k=b.dataset.do,i=Number(b.dataset.i),t=extraTopic??s.cursor;
+ if(k==='another')requestChange(s.level);
+ if(k==='replace'){close();change(i)}
  if(k==='topic')jump(i);
  if(k==='help')help();
  if(k==='settings')settings();
